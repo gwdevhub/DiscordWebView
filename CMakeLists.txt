@@ -20,8 +20,8 @@ else()
     set(DW_HOST src/Host.linux.cpp)
 endif()
 
-# The build number is the commit count, which the release tags carry and the update check compares against. Docker and CI pass it in,
-# since a container build has no .git.
+# The build number is the commit count, which the release tags carry and the update check compares against. CI passes it in when
+# there's no .git.
 if(NOT DEFINED DW_BUILD_NUMBER)
     execute_process(COMMAND git rev-list --count HEAD
         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
@@ -58,11 +58,13 @@ if(WIN32)
     webview_window_embed_loader(discord_webview)
 endif()
 
-# The unit tests of the logic the program keeps apart from the windows. Off by default: configure with -DDW_BUILD_TESTS=ON, then run
-# ctest in the build folder.
+# The unit tests: the core tests, and the tests of the logic the program keeps apart from the windows. Off by default: configure with
+# -DDW_BUILD_TESTS=ON, then run ctest in the build folder. The core tests use the nlohmann/json that WebViewWindow vendors.
 option(DW_BUILD_TESTS "Build the unit tests" OFF)
 if(DW_BUILD_TESTS)
     enable_testing()
+    add_subdirectory(tests)
+
     add_executable(permission_policy_test tests/PagePermissions_test.cpp src/PagePermissions.cpp)
     target_include_directories(permission_policy_test PRIVATE src)
     target_link_libraries(permission_policy_test PRIVATE webview_window)

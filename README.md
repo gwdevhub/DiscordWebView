@@ -5,16 +5,22 @@ contains none of Discord's code: the page is loaded from discord.com at run time
 
 ## Build
 
-Needs Docker. WebViewWindow is a git submodule in `WebViewWindow/`, so clone with `--recurse-submodules` (or run
-`git submodule update --init` after cloning). Point `WEBVIEW_WINDOW_DIR` at another checkout if it lives elsewhere.
+WebViewWindow is a git submodule in `WebViewWindow/`, so clone with `--recurse-submodules` (or run `git submodule update --init`
+after cloning). No Docker: the build uses the same bootstrap as gwdevhub's launcher.
 
-    ./build.sh [linux|windows|all]
+    bash bootstrap.sh                          # Linux: host packages, then llvm-mingw into .toolchain/ and the CMake presets
+    python3 scripts/build.py                   # relwithdebinfo, Windows and Linux
+    python3 scripts/build.py --preset release  # the release build
+    python3 scripts/build.py --platform linux --target core_tests --test   # the core tests
 
-The builds run in Docker: `Dockerfile.toolchain` holds the compilers (GCC for Linux, MinGW-w64 for Windows), and `Dockerfile` builds
-the program. The results go to `bin/linux/release/` and `bin/windows/release/`. The Windows build needs `WebView2Loader.dll` beside
-the `.exe`, which the build copies there.
+On Windows, run `python scripts\bootstrap.py`, then `python scripts\build.py`. The results go to `bin/<platform>/<preset>/`
+(for example `bin/linux/release/`). The Windows program is cross-compiled with llvm-mingw and is a single `.exe` with its `.pdb`.
+The Windows build needs `WebView2Loader.dll` beside the `.exe`; the build embeds it, so the release is the `.exe` alone.
 
-CI (`.github/workflows/build.yml`) runs `build.sh all` on every push to `main` and on pull requests, and uploads `bin/` as an artifact.
+The core logic lives in `core/`, with its tests in `tests/`. Those tests build on Linux only for now.
+
+CI (`.github/workflows/build.yml`) runs the bootstrap and `scripts/build.py --preset release --test` on every push to `main` and on
+pull requests, and uploads `bin/` as an artifact.
 
 ## Known limitations
 

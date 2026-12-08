@@ -22,8 +22,16 @@ jobs:
                 with:
                     submodules: true
 
-            -   name: Build both targets in Docker
-                run: bash build.sh all
+            -   name: Install CMake 3.29 or newer
+                run: |
+                    python3 -m pip install --user --break-system-packages 'cmake>=3.29'
+                    echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+            -   name: Bootstrap the toolchain
+                run: bash bootstrap.sh
+
+            -   name: Build both targets and run the core tests
+                run: python3 scripts/build.py --preset release --test
 
             -   name: Upload the built programs
                 uses: actions/upload-artifact@v7
