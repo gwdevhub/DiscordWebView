@@ -20,6 +20,7 @@ import re
 import subprocess
 
 import toolchain
+from frontend import build_frontend
 from common import (BIN_DIR, COMPILER, IS_WINDOWS, LOG_DIR, PLATFORMS, PRESETS, PROGRAM, REPO_ROOT, DEFAULT_PRESET, Failure,
                     FolderLock, Log, build_dir, capture, cmake_cache_value, config_bin_dir, find_cmake, find_tool, main_guard,
                     preset_name, run, timestamp)
@@ -59,22 +60,6 @@ def check_not_running():
         running = subprocess.call(["pgrep", "-x", PROGRAM], stdout=subprocess.DEVNULL) == 0
     if running:
         raise Failure("close the running %s first: the build can't replace it" % PROGRAM)
-
-
-FRONTEND_DIR = os.path.join(REPO_ROOT, "frontend")
-
-
-# Builds the React page the program embeds. The packages are installed once, from the lock file; the build itself runs each time, since
-# it's quick and the page must match the sources.
-def build_frontend(log):
-    npm = find_tool("npm")
-    if not npm:
-        raise Failure("npm isn't on PATH; install Node.js (version 20 or newer) to build the UI page")
-    if not os.path.isdir(os.path.join(FRONTEND_DIR, "node_modules")):
-        log.step("installing the UI packages")
-        run(log, [npm, "ci"], "npm ci", cwd=FRONTEND_DIR)
-    log.step("building the UI page")
-    run(log, [npm, "run", "build"], "npm run build", cwd=FRONTEND_DIR)
 
 
 def configure(log, cmake, name, build_number):

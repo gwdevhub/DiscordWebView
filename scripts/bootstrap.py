@@ -4,7 +4,8 @@ prerequisites, then runs this. It builds nothing; the last lines say how. Re-run
 output is current.
 
   1. Installs the pinned llvm-mingw into .toolchain/ (on Linux also the header links).
-  2. Configures the relwithdebinfo presets into build/<host>/ (no build).
+  2. Builds the UI page (frontend/), which CMake embeds, so it must exist before configuring.
+  3. Configures the relwithdebinfo presets into build/<host>/ (no build).
 """
 
 import require_python  # noqa: F401  (first: stops an old Python before anything else runs)
@@ -13,6 +14,7 @@ import argparse
 import os
 
 import toolchain
+from frontend import build_frontend
 from common import (CMAKE_HOST, DEFAULT_PRESET, IS_WINDOWS, LOG_DIR, PLATFORMS, REPO_ROOT, Failure, Log, find_cmake,
                     main_guard, preset_name, run, timestamp)
 
@@ -45,6 +47,7 @@ def main():
     log.line("bootstrap log: " + log.path)
 
     toolchain.provision(log)
+    build_frontend(log)
     configure(log)
 
     log.step("done. Nothing was built.")
