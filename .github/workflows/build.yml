@@ -39,3 +39,33 @@ jobs:
                     name: discord-webview
                     path: bin/
                     if-no-files-found: error
+
+    ui-tests:
+        runs-on: ubuntu-24.04
+        timeout-minutes: 20
+        steps:
+            -   name: Checkout
+                uses: actions/checkout@v7
+                with:
+                    submodules: true
+
+            -   name: Set up Node.js
+                uses: actions/setup-node@v4
+                with:
+                    node-version: 22
+
+            -   name: Install the WebKitGTK bindings and a display for the browser tests
+                run: |
+                    sudo apt-get update
+                    sudo apt-get install -y python3-gi gir1.2-gtk-3.0 gir1.2-webkit2-4.1 gir1.2-soup-3.0 xvfb xauth
+
+            -   name: Install PWNative and the UI packages
+                run: |
+                    (cd tools/pwnative && npm ci)
+                    (cd frontend && npm ci)
+
+            -   name: Build the UI page and run its browser tests in WebKitGTK
+                run: |
+                    cd frontend
+                    npm run build
+                    xvfb-run -a npm run test:ui
