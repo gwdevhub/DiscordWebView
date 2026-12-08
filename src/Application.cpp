@@ -9,6 +9,7 @@
 #include <thread>
 
 #include "DiscordWindow.h"
+#include "UiWindow.h"
 #include "Host.h"
 #include "ProgressWindow.h"
 #include "SettingsWindow.h"
@@ -61,60 +62,60 @@ const char* stageName(UpdateStage stage) {
 
 }  // namespace
 
-Application::Application() : keepInTaskbar_(loadKeepInTaskbar()) {}
+Application::Application(MainPage page) : page_(page), keepInTaskbar_(loadKeepInTaskbar()) {}
 
 Application::~Application() {
     *alive_ = false;
     progress_.reset();
     settings_.reset();
-    discord_.reset();
+    main_.reset();
 }
 
 void Application::run() {
-    discord_ = std::make_unique<DiscordWindow>(*this);
-    discord_->open();
-    discord_->restoreFrame();
+    if (page_ == MainPage::Ui) {
+        main_ = std::make_unique<UiWindow>(*this);
+    } else {
+        main_ = std::make_unique<DiscordWindow>(*this);
+    }
+    main_->open();
+    main_->restoreFrame();
     showTray();
-    // Discord loads hidden, and the loading window covers the wait. The Discord window shows itself once its page is ready.
+    // The main window loads hidden, and the loading window covers the wait. It shows itself once its page is ready.
     showLoading();
     checkForUpdateOnStart();
     runEventLoop();
 }
 
-void Application::showDiscord() {
-    if (discord_) {
-        discord_->present();
+void Application::showMain() {
+    if (main_) {
+        main_->present();
     }
 }
 
 void Application::showTray() {
     trayShown_ = showTrayIcon(
-        "Discord", [this] { discord_->present(); },
-        {{"Show Discord", [this] { discord_->present(); }}, {"Quit", [this] { discord_->close(); }}});
+        "Discord", [this] { main_->present(); },
+        {{"Show Discord", [this] { main_->present(); }}, {"Quit", [this] { main_->close(); }}});
 }
 
 void Application::showLoading() {
     ++jobId_;
-    loadingDiscord_ = true;
+    loadingMain_ = true;
     progress_ = std::make_unique<ProgressWindow>(
         *this, Json{{"title", "Discord"}, {"heading", "Loading Discord"}, {"note", ""}, {"cancellable", false}});
     progress_->open();
     progress_->present();
 }
 
-void Application::discordReady() {
-    if (loadingDiscord_) {
-        loadingDiscord_ = false;
+void Application::mainReady() {
+    if (loadingMain_) {
+        loadingMain_ = false;
         dismissProgress();
     }
 }
 
-void Application::discordClosed() {
+void Application::mainClosed() {
     stopEventLoop();
-}
-
-std::string Application::discordNoticeScript() const {
-    return std::string("window.gwSetUpdateNotice && window.gwSetUpdateNotice(") + (available_ ? "true" : "false") + ");";
 }
 
 void Application::setKeepInTaskbar(bool keepInTaskbar) {
@@ -157,12 +158,12 @@ void Application::setStage(UpdateStage stage, const std::string& message) {
 void Application::setAvailable(const UpdateInfo& update) {
     available_ = update;
     setStage(UpdateStage::Available, "Version r" + std::to_string(update.build) + " is available.");
-    pushDiscordNotice();
+    pushUpdateNotice();
 }
 
-void Application::pushDiscordNotice() {
-    if (discord_) {
-        discord_->runScript(discordNoticeScript());
+void Application::pushUpdateNotice() {
+    if (main_) {
+        main_->setUpdateAvailable(updateAvailable());
     }
 }
 
@@ -278,14 +279,14 @@ void Application::updateNow() {
 
 void Application::restartAfterUpdate(const std::filesystem::path& program) {
     restartProgram(program);
-    if (discord_) {
-        discord_->close();
+    if (main_) {
+        main_->close();
     }
 }
 
 void Application::runWithProgress(ProgressJob job) {
     const std::uint64_t id = ++jobId_;
-    loadingDiscord_ = false;
+    loadingMain_ = false;
     cancel_ = std::make_shared<std::atomic<bool>>(false);
     progress_ = std::make_unique<ProgressWindow>(
         *this, Json{{"title", job.title}, {"heading", job.heading}, {"note", job.note}, {"cancellable", job.cancellable}});

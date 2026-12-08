@@ -33,6 +33,18 @@ if(NOT DEFINED DW_BUILD_NUMBER)
 endif()
 message(STATUS "Build number: ${DW_BUILD_NUMBER}")
 
+# The React page built by frontend/ (npm run build) is compiled into the program, so it needs no files beside it.
+set(DW_UI_PAGE "${CMAKE_CURRENT_SOURCE_DIR}/frontend/dist/index.html")
+set(DW_UI_GENERATED "${CMAKE_CURRENT_BINARY_DIR}/generated/uiPageHtml.cpp")
+if(NOT EXISTS "${DW_UI_PAGE}")
+    message(FATAL_ERROR "The UI page is missing. Build it with: cd frontend && npm ci && npm run build")
+endif()
+add_custom_command(OUTPUT "${DW_UI_GENERATED}"
+    COMMAND ${CMAKE_COMMAND} -DINPUT=${DW_UI_PAGE} -DOUTPUT=${DW_UI_GENERATED} -DFUNCTION=uiPageHtml
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/EmbedFile.cmake
+    DEPENDS "${DW_UI_PAGE}" "${CMAKE_CURRENT_SOURCE_DIR}/cmake/EmbedFile.cmake"
+    COMMENT "Embedding the UI page")
+
 add_executable(discord_webview
     src/Application.cpp
     src/DiscordWindow.cpp
@@ -43,10 +55,14 @@ add_executable(discord_webview
     src/main.cpp
     src/Downloads.cpp
     src/PagePermissions.cpp
+    src/MainWindow.cpp
+    src/UiWindow.cpp
     ${DW_HOST}
+    ${DW_UI_GENERATED}
 )
 target_link_libraries(discord_webview PRIVATE webview_window)
 target_compile_definitions(discord_webview PRIVATE DW_BUILD_NUMBER=${DW_BUILD_NUMBER})
+target_include_directories(discord_webview PRIVATE src)
 
 # The executable goes to bin/<platform>/<config>, the same layout as gwdevhub_gwlauncher.
 set_target_properties(discord_webview PROPERTIES

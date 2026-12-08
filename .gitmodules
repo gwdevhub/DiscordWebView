@@ -1,3 +1,6 @@
 [submodule "WebViewWindow"]
 	path = WebViewWindow
 	url = https://github.com/gwdevhub/WebViewWindow.git
+[submodule "tools/pwnative"]
+	path = tools/pwnative
+	url = https://github.com/3vcloud/PWNative.git

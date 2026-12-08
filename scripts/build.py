@@ -61,6 +61,22 @@ def check_not_running():
         raise Failure("close the running %s first: the build can't replace it" % PROGRAM)
 
 
+FRONTEND_DIR = os.path.join(REPO_ROOT, "frontend")
+
+
+# Builds the React page the program embeds. The packages are installed once, from the lock file; the build itself runs each time, since
+# it's quick and the page must match the sources.
+def build_frontend(log):
+    npm = find_tool("npm")
+    if not npm:
+        raise Failure("npm isn't on PATH; install Node.js (version 20 or newer) to build the UI page")
+    if not os.path.isdir(os.path.join(FRONTEND_DIR, "node_modules")):
+        log.step("installing the UI packages")
+        run(log, [npm, "ci"], "npm ci", cwd=FRONTEND_DIR)
+    log.step("building the UI page")
+    run(log, [npm, "run", "build"], "npm run build", cwd=FRONTEND_DIR)
+
+
 def configure(log, cmake, name, build_number):
     log.step("configuring %s" % name)
     run(log, [cmake, "--preset", name, "-DDW_BUILD_NUMBER=" + build_number], "configure")
@@ -136,6 +152,7 @@ def main():
         if building and arguments.target in (None, PROGRAM):
             check_not_running()
         if building:
+            build_frontend(log)
             os.makedirs(BIN_DIR, exist_ok=True)
         build_number = capture(["git", "-C", REPO_ROOT, "rev-list", "--count", "HEAD"]) or "0"
         for platform in platforms:

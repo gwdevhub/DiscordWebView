@@ -19,6 +19,13 @@ The Windows build needs `WebView2Loader.dll` beside the `.exe`; the build embeds
 
 The core logic lives in `core/`, with its tests in `tests/`. Those tests build on Linux only for now.
 
+The UI page lives in `frontend/` (React and Tailwind). Its browser tests drive the built page in WebKitGTK with
+[PWNative](https://github.com/3vcloud/PWNative), a submodule in `tools/pwnative`. Set it up once, then run the tests:
+
+    git submodule update --init
+    (cd tools/pwnative && npm ci)
+    (cd frontend && npm ci && npm run build && npm run test:ui)
+
 CI (`.github/workflows/build.yml`) runs the bootstrap and `scripts/build.py --preset release --test` on every push to `main` and on
 pull requests, and uploads `bin/` as an artifact.
 

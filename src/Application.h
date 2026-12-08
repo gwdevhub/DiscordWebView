@@ -14,7 +14,7 @@
 #include "UpdateCheck.h"
 #include "WebViewWindow.h"
 
-class DiscordWindow;
+class MainWindow;
 class SettingsWindow;
 class ProgressWindow;
 
@@ -35,19 +35,22 @@ struct ProgressJob {
     std::function<void(const std::optional<std::string>& failure)> done;
 };
 
+// The page the main window shows: Discord's web client, or the program's own UI (--ui).
+enum class MainPage { Discord, Ui };
+
 class Application {
 public:
-    Application();
+    explicit Application(MainPage page = MainPage::Discord);
     ~Application();
     Application(const Application&) = delete;
     Application& operator=(const Application&) = delete;
 
-    // Opens the Discord window, which loads Discord directly while a loading window covers it, puts the window where it was, adds the
-    // tray icon, checks for an update in the background, and runs until the Discord window closes.
+    // Opens the main window, which stays hidden while a loading window covers it, puts the window where it was, adds the tray icon,
+    // checks for an update in the background, and runs until the main window closes.
     void run();
 
-    // Brings the Discord window to the front, for a later start that was handed to this copy.
-    void showDiscord();
+    // Brings the main window to the front, for a later start that was handed to this copy.
+    void showMain();
 
     // Settings. The choices are saved as they change.
     bool keepInTaskbar() const { return keepInTaskbar_; }
@@ -55,11 +58,10 @@ public:
     void setKeepInTaskbar(bool keepInTaskbar);
     void openSettings();
 
-    // Called by the Discord window.
-    void discordReady();
-    void discordClosed();
-    // The script that shows or hides the Discord page's update notice, for the state as it is now.
-    std::string discordNoticeScript() const;
+    // Called by the main window.
+    void mainReady();
+    void mainClosed();
+    bool updateAvailable() const { return available_.has_value(); }
 
     // Called by the settings window and the progress window.
     void checkForUpdate();
@@ -77,16 +79,17 @@ private:
     void restartAfterUpdate(const std::filesystem::path& program);
     void setStage(UpdateStage stage, const std::string& message);
     void setAvailable(const UpdateInfo& update);
-    void pushDiscordNotice();
+    void pushUpdateNotice();
     void pushSettingsState();
     bool busy() const;
 
-    std::unique_ptr<DiscordWindow> discord_;
+    MainPage page_;
+    std::unique_ptr<MainWindow> main_;
     std::unique_ptr<SettingsWindow> settings_;
     std::unique_ptr<ProgressWindow> progress_;
     bool keepInTaskbar_ = true;
     bool trayShown_ = false;
-    bool loadingDiscord_ = false;
+    bool loadingMain_ = false;
     std::optional<UpdateInfo> available_;
     UpdateStage stage_ = UpdateStage::Idle;
     std::string message_;
