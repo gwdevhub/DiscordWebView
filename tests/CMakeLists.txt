@@ -6,17 +6,26 @@ add_executable(core_tests
     main.cpp
     PermissionsTest.cpp
     GatewayTest.cpp
+    GatewaySessionTest.cpp
+    UnreadTest.cpp
     ModelTest.cpp
     ReactionsAndEmbedsTest.cpp
+    MembersTest.cpp
     ../core/discord/Permissions.cpp
     ../core/discord/Gateway.cpp
+    ../core/discord/GatewaySession.cpp
+    ../core/discord/Unread.cpp
+    ../core/discord/Store.cpp
+    ../core/discord/ReactionChange.cpp
     ../core/discord/Model.cpp
     ../core/discord/Decode.cpp
+    ../core/discord/Members.cpp
 )
 target_include_directories(core_tests PRIVATE
     ../core/discord
     "${WEBVIEW_WINDOW_DIR}/third_party/nlohmann/include"
 )
+target_link_libraries(core_tests PRIVATE vendored_sqlite)
 target_compile_features(core_tests PRIVATE cxx_std_20)
 target_compile_options(core_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
 

@@ -5,6 +5,7 @@
 
 #include "Application.h"
 #include "Downloads.h"
+#include "Host.h"
 #include "PagePermissions.h"
 #include "PageScript.h"
 
@@ -27,6 +28,9 @@ DiscordWindow::DiscordWindow(Application& app) : MainWindow(app, WindowOptions{
                                                      // Discord's page is opaque, so there is nothing to see through.
                                                      .transparent = false,
                                                      .hardwareAcceleration = HardwareAcceleration::Always,
+                                                     // Shares the cache and its context with the program's own page.
+                                                     .webCacheFolder = webCacheFolder(),
+                                                     .webCacheLimit = kWebCacheLimit,
                                                  }) {
     // Downloads are saved to the Downloads folder, under the name the page suggests, and never over a file already there.
     setDownloadChooser([](const std::string& name) -> std::optional<std::filesystem::path> {

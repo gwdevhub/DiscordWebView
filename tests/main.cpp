@@ -5,14 +5,20 @@
 
 void runPermissionsTests();
 void runGatewayTests();
+void runGatewaySessionTests();
+void runUnreadTests();
 void runModelTests();
 void runReactionsAndEmbedsTests();
+void runMembersTests();
 
 int main() {
     runPermissionsTests();
     runGatewayTests();
+    runGatewaySessionTests();
+    runUnreadTests();
     runModelTests();
     runReactionsAndEmbedsTests();
+    runMembersTests();
     if (core_test::failures != 0) {
         std::fprintf(stderr, "core tests: %d check(s) failed\n", core_test::failures);
         return 1;

@@ -27,8 +27,8 @@ echo "bootstrap log: ${BOOTSTRAP_LOG}"
 log() { echo "==> $*"; }
 die() { echo "bootstrap: $*" >&2; exit 1; }
 
-APT_PACKAGES=(git curl tar xz-utils python3 ninja-build pkg-config build-essential)
-DNF_PACKAGES=(git curl tar xz python3 ninja-build pkgconf-pkg-config gcc gcc-c++ make)
+APT_PACKAGES=(git curl tar xz-utils python3 ninja-build pkg-config build-essential libssl-dev)
+DNF_PACKAGES=(git curl tar xz python3 ninja-build pkgconf-pkg-config gcc gcc-c++ make openssl-devel)
 
 if command -v dpkg-query >/dev/null 2>&1; then
     missing=()

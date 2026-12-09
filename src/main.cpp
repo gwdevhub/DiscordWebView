@@ -23,12 +23,12 @@ int main(int argc, char** argv) {
         if (const auto current = currentExecutable(); !current.empty()) {
             removeUpdateLeftovers(current);
         }
-        // --ui opens the program's own React page instead of Discord's web client. Discord stays the default until the UI can do its work.
-        bool useUi = false;
+        // The program's own React page is the default. --discord opens Discord's web client instead.
+        bool useDiscord = false;
         for (int i = 1; i < argc; ++i) {
-            useUi = useUi || std::strcmp(argv[i], "--ui") == 0;
+            useDiscord = useDiscord || std::strcmp(argv[i], "--discord") == 0;
         }
-        Application app(useUi ? MainPage::Ui : MainPage::Discord);
+        Application app(useDiscord ? MainPage::Discord : MainPage::Ui);
         // Listening starts before the window opens, so a start made while it's opening is handed over too. Each request is passed
         // to the window's thread.
         listenForShowRequests([&app] { runOnUiThread([&app] { app.showMain(); }); });
