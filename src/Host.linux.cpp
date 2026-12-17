@@ -212,7 +212,11 @@ std::optional<std::string> httpGet(const std::string& url) {
 }
 
 const char* releaseAssetName() {
+#if defined(__aarch64__)
+    return "discord-webview-linux-aarch64";
+#else
     return "discord-webview-linux";
+#endif
 }
 
 std::filesystem::path currentExecutable() {

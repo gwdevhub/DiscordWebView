@@ -3,6 +3,11 @@
 Runs Discord's web client (`https://discord.com/app`) in a WebViewWindow window, instead of the Electron app. The repo
 contains none of Discord's code: the page is loaded from discord.com at run time.
 
+## Linux builds
+
+Download `discord-webview-linux` for x86-64 or `discord-webview-linux-aarch64` for ARM64.
+Both use GTK 3 and WebKitGTK 4.1. The updater selects the matching architecture.
+
 ## Build
 
 WebViewWindow is a git submodule in `WebViewWindow/`, so clone with `--recurse-submodules` (or run `git submodule update --init`
@@ -63,7 +68,8 @@ It binds to 127.0.0.1 and refuses any request that carries an `Origin` header, s
 `npm run test:ui` is separate: it opens its own pwnative window on the built page and needs no endpoint.
 
 CI (`.github/workflows/build.yml`) runs the bootstrap and `scripts/build.py --preset release --test` on every push to `main` and on
-pull requests, and uploads `bin/` as an artifact.
+pull requests, and uploads `bin/` as an artifact. The native AArch64 runner builds and tests only Linux with
+`python3 scripts/build.py --platform linux --preset release --test`, so it skips the Windows toolchain.
 
 ## Known limitations
 
