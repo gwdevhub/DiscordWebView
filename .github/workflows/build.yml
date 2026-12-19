@@ -40,6 +40,11 @@ jobs:
                     path: bin/
                     if-no-files-found: error
 
+    linux-aarch64:
+        # On pushes to main the release workflow already builds and tests this artifact.
+        if: github.event_name != 'push'
+        uses: ./.github/workflows/linux-aarch64.yml
+
     ui-tests:
         runs-on: ubuntu-24.04
         timeout-minutes: 20

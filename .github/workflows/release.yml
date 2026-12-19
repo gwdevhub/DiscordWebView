@@ -8,7 +8,11 @@ permissions:
     contents: read
 
 jobs:
+    linux-aarch64:
+        uses: ./.github/workflows/linux-aarch64.yml
+
     release:
+        needs: linux-aarch64
         runs-on: ubuntu-24.04
         timeout-minutes: 45
         permissions:
@@ -36,10 +40,17 @@ jobs:
             -   name: Build both targets and run the core tests
                 run: python3 scripts/build.py --preset release --test
 
+            -   name: Download the Linux AArch64 program
+                uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+                with:
+                    name: discord-webview-linux-aarch64
+                    path: bin/linux-aarch64
+
             -   name: Stage the release files
                 run: |
                     mkdir -p release
                     cp bin/linux/release/discord_webview release/discord-webview-linux
+                    install -m 755 bin/linux-aarch64/discord_webview release/discord-webview-linux-aarch64
                     cp bin/windows/release/discord_webview.exe release/discord-webview-windows.exe
 
             -   name: Create the release
@@ -52,4 +63,5 @@ jobs:
                         --title "Release $RELEASE_TAG" \
                         --generate-notes \
                         release/discord-webview-linux \
+                        release/discord-webview-linux-aarch64 \
                         release/discord-webview-windows.exe
