@@ -30,8 +30,8 @@ jobs:
             -   name: Bootstrap the toolchain
                 run: bash bootstrap.sh
 
-            -   name: Build both targets and run the core tests
-                run: python3 scripts/build.py --preset release --test
+            -   name: Build both targets, run the core tests and package the Linux AppImage
+                run: python3 scripts/build.py --preset release --test --package
 
             -   name: Upload the built programs
                 uses: actions/upload-artifact@v7

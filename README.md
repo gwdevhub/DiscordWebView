@@ -5,8 +5,13 @@ contains none of Discord's code: the page is loaded from discord.com at run time
 
 ## Linux builds
 
-Download `discord-webview-linux` for x86-64 or `discord-webview-linux-aarch64` for ARM64.
-Both use GTK 3 and WebKitGTK 4.1. The updater selects the matching architecture.
+Download `discord-webview-linux` for x86-64 or `discord-webview-linux-aarch64` for ARM64, or the AppImage with the same
+architecture name (`discord-webview-linux-x86_64.AppImage`, `discord-webview-linux-aarch64.AppImage`). Both use GTK 3 and
+WebKitGTK 4.1, which the host must provide: the AppImage doesn't bundle them. The updater selects the matching architecture for
+the bare programs; it doesn't update an AppImage.
+
+`python3 scripts/build.py --platform linux --preset release --test --package` builds the program and its AppImage into
+`bin/linux/release/`. appimagetool and its runtime are pinned by SHA-256 in `scripts/appimagetool.version`.
 
 ## Build
 

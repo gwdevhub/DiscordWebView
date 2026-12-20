@@ -37,8 +37,8 @@ jobs:
             -   name: Bootstrap the toolchain
                 run: bash bootstrap.sh
 
-            -   name: Build both targets and run the core tests
-                run: python3 scripts/build.py --preset release --test
+            -   name: Build both targets, run the core tests and package the Linux AppImage
+                run: python3 scripts/build.py --preset release --test --package
 
             -   name: Download the Linux AArch64 program
                 uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -52,6 +52,8 @@ jobs:
                     cp bin/linux/release/discord_webview release/discord-webview-linux
                     install -m 755 bin/linux-aarch64/discord_webview release/discord-webview-linux-aarch64
                     cp bin/windows/release/discord_webview.exe release/discord-webview-windows.exe
+                    cp bin/linux/release/DiscordWebView-x86_64.AppImage release/discord-webview-linux-x86_64.AppImage
+                    install -m 755 bin/linux-aarch64/DiscordWebView-aarch64.AppImage release/discord-webview-linux-aarch64.AppImage
 
             -   name: Create the release
                 env:
@@ -63,5 +65,7 @@ jobs:
                         --title "Release $RELEASE_TAG" \
                         --generate-notes \
                         release/discord-webview-linux \
+                        release/discord-webview-linux-x86_64.AppImage \
                         release/discord-webview-linux-aarch64 \
+                        release/discord-webview-linux-aarch64.AppImage \
                         release/discord-webview-windows.exe
