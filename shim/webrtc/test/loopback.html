@@ -1,0 +1,57 @@
+<!doctype html>
+<html><body>loopback
+<script>
+// Two RTCPeerConnections in one page, exchanging SDP and ICE directly. Reports whether they connect and whether audio
+// reaches the remote side. Needs the dwrtc extension; without it RTCPeerConnection is missing and the page says so.
+(async function () {
+  const host = window.webkit.messageHandlers.host;
+  const report = { hasRTC: typeof RTCPeerConnection, steps: [] };
+  const step = (k, v) => report.steps.push([k, v]);
+  const t0 = Date.now();
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  function finish() {
+    report.total = Date.now() - t0;
+    host.postMessage(JSON.stringify({ id: Date.now(), method: 'probe', args: [JSON.stringify(report)] }));
+  }
+  host.postMessage(JSON.stringify({ id: 1, method: 'ready', args: [] }));
+
+  try {
+    if (typeof RTCPeerConnection !== 'function') throw new Error('RTCPeerConnection missing');
+    const a = new RTCPeerConnection();
+    const b = new RTCPeerConnection();
+    const tracks = [];
+    a.onicecandidate = (e) => { if (e.candidate) b.addIceCandidate(e.candidate).catch((err) => step('addIce(b)', err.message)); };
+    b.onicecandidate = (e) => { if (e.candidate) a.addIceCandidate(e.candidate).catch((err) => step('addIce(a)', err.message)); };
+    a.ontrack = (e) => tracks.push(['a', e.kind]);
+    b.ontrack = (e) => tracks.push(['b', e.kind]);
+    a.addTransceiver('audio');
+    b.addTransceiver('audio');
+
+    const offer = await a.createOffer();
+    step('offer', offer.sdp.split('\n').filter((l) => l.startsWith('m=')).join(' | '));
+    await a.setLocalDescription(offer);
+    await b.setRemoteDescription(offer);
+    const answer = await b.createAnswer();
+    await b.setLocalDescription(answer);
+    await a.setRemoteDescription(answer);
+    step('sdp', 'exchanged');
+
+    const deadline = Date.now() + 20000;
+    while (Date.now() < deadline && !(a.connectionState === 'connected' && b.connectionState === 'connected')) {
+      await sleep(100);
+    }
+    step('states', a.connectionState + ' / ' + b.connectionState);
+    if (a.connectionState === 'connected' && b.connectionState === 'connected') {
+      await sleep(3000);
+      step('remote tracks', JSON.stringify(tracks));
+      step('a stats', window.__dwrtcBridge('stats', a.__id, '', '', 0));
+      step('b stats', window.__dwrtcBridge('stats', b.__id, '', '', 0));
+    }
+    a.close();
+    b.close();
+  } catch (e) {
+    step('error', String(e && e.message || e));
+  }
+  finish();
+})();
+</script></body></html>

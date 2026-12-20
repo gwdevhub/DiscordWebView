@@ -121,6 +121,26 @@ target_include_directories(discord_webview PRIVATE src core/discord)
 set_target_properties(discord_webview PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/bin/${DW_PLATFORM}/$<LOWER_CASE:$<CONFIG>>")
 
+# The WebRTC shim: a WebKitGTK web process extension that gives the pages an RTCPeerConnection, which the system's WebKitGTK lacks
+# (see shim/webrtc). The program loads it only with --webrtc-shim, from the webprocess folder beside it. It's built where the WebKitGTK
+# extension headers and the GStreamer WebRTC headers are installed; without them the program is built without it.
+if(UNIX AND NOT APPLE)
+    find_package(PkgConfig QUIET)
+    if(PkgConfig_FOUND)
+        pkg_check_modules(DW_WEBRTC_SHIM QUIET webkit2gtk-web-extension-4.1 javascriptcoregtk-4.1 gstreamer-webrtc-1.0 gstreamer-sdp-1.0)
+    endif()
+    if(DW_WEBRTC_SHIM_FOUND)
+        add_library(dwrtc_web_extension MODULE shim/webrtc/dwrtc_ext.c)
+        target_include_directories(dwrtc_web_extension PRIVATE ${DW_WEBRTC_SHIM_INCLUDE_DIRS})
+        target_compile_options(dwrtc_web_extension PRIVATE ${DW_WEBRTC_SHIM_CFLAGS_OTHER} -DGST_USE_UNSTABLE_API)
+        set_target_properties(dwrtc_web_extension PROPERTIES
+            OUTPUT_NAME dwrtc_ext
+            LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/bin/${DW_PLATFORM}/$<LOWER_CASE:$<CONFIG>>/webprocess")
+    else()
+        message(STATUS "The WebRTC shim isn't built: install libwebkit2gtk-4.1-dev and libgstreamer-plugins-bad1.0-dev")
+    endif()
+endif()
+
 if(WIN32)
     target_link_options(discord_webview PRIVATE -static -mwindows)
     # The program carries WebView2Loader.dll, which the library writes beside the executable at start: the release is the executable alone.

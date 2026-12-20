@@ -78,4 +78,6 @@ pull requests, and uploads `bin/` as an artifact. The native AArch64 runner buil
 - Links to other sites open in the default browser. Links to discord.com load in the window.
 - Voice and video calls don't work yet. Discord's desktop voice engine isn't available here, and the page gets the microphone,
   camera and notifications only as a browser would. `docs/MISSING_FEATURES.md` lists what the desktop app has and this one lacks.
+- Linux only, behind `--webrtc-shim`: the system WebKitGTK has no `RTCPeerConnection`, so `shim/webrtc` supplies one from a web
+  process extension. It sends a test tone instead of the microphone, so it stays opt-in until the microphone is connected.
 - Closing the window quits the program.

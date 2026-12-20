@@ -1,8 +1,10 @@
 // Shows Discord's web client in a WebViewWindow window. Nothing from Discord is bundled here: the page is loaded from
 // discord.com at run time. The windows and what they share are in Application.h.
 
+#include <cstdio>
 #include <cstring>
 #include <exception>
+#include <filesystem>
 
 #include "AppIcon.h"
 #include "Application.h"
@@ -16,17 +18,31 @@ int main(int argc, char** argv) {
         if (forwardShowRequest()) {
             return 0;
         }
+        // The program's own React page is the default. --discord opens Discord's web client instead.
+        bool useDiscord = false;
+        bool useWebRtcShim = false;
+        for (int i = 1; i < argc; ++i) {
+            useDiscord = useDiscord || std::strcmp(argv[i], "--discord") == 0;
+            useWebRtcShim = useWebRtcShim || std::strcmp(argv[i], "--webrtc-shim") == 0;
+        }
+#ifndef _WIN32
+        // The shim gives the pages an RTCPeerConnection, which the system's WebKitGTK lacks. It's opt-in until the shim sends the
+        // microphone: until then a call would send a test tone.
+        if (useWebRtcShim) {
+            const auto folder = executableFolder() / "webprocess";
+            if (std::filesystem::exists(folder / "libdwrtc_ext.so")) {
+                setWebProcessExtensions(WebProcessExtensions{folder, "dwrtc"});
+            } else {
+                std::fprintf(stderr, "--webrtc-shim: the shim isn't installed beside the program, so calls stay unavailable.\n");
+            }
+        }
+#endif
         setApplicationName("Discord");
         setApplicationIcon(kAppIconPng);
         initializeWindowing();
         // An update leaves its old program beside the new one, and the new one removes it on its first start.
         if (const auto current = currentExecutable(); !current.empty()) {
             removeUpdateLeftovers(current);
-        }
-        // The program's own React page is the default. --discord opens Discord's web client instead.
-        bool useDiscord = false;
-        for (int i = 1; i < argc; ++i) {
-            useDiscord = useDiscord || std::strcmp(argv[i], "--discord") == 0;
         }
         Application app(useDiscord ? MainPage::Discord : MainPage::Ui);
         // Listening starts before the window opens, so a start made while it's opening is handed over too. Each request is passed
