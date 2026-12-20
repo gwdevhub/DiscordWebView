@@ -20,6 +20,7 @@ import re
 import subprocess
 
 import toolchain
+from appimage import appimage_path, package_appimage
 from frontend import build_frontend
 from common import (BIN_DIR, COMPILER, IS_WINDOWS, LOG_DIR, PLATFORMS, PRESETS, PROGRAM, REPO_ROOT, DEFAULT_PRESET, Failure,
                     FolderLock, Log, build_dir, capture, cmake_cache_value, config_bin_dir, find_cmake, find_tool, main_guard,
@@ -38,6 +39,8 @@ def parse_arguments():
     parser.add_argument("--clean", action="store_true", help="clean the build folders instead of building")
     parser.add_argument("--rebuild", action="store_true", help="clean, then build")
     parser.add_argument("--test", action="store_true", help="run the core tests after building (Linux)")
+    parser.add_argument("--package", action="store_true",
+                        help="after building, make the Linux AppImage in bin/linux/<preset>/ (Linux; needs appimagetool, fetched once)")
     parser.add_argument("--msvc-diagnostics", action="store_true",
                         help='write clang\'s "file:line:col: error" as "file(line,col): error" for Visual Studio')
     return parser.parse_args()
@@ -108,6 +111,8 @@ def report(log, arguments, platforms):
                      (config_bin_dir("windows", arguments.preset), PROGRAM + ".pdb")]
     if "linux" in platforms:
         expected += [(config_bin_dir("linux", arguments.preset), PROGRAM)]
+        if arguments.package:
+            expected += [(config_bin_dir("linux", arguments.preset), os.path.basename(appimage_path(arguments.preset)))]
     log.line("")
     log.line("Built:")
     for folder, name in expected:
@@ -126,6 +131,8 @@ def main():
     platforms = platforms_requested(arguments)
     building = not (arguments.clean and not arguments.rebuild)
     try:
+        if arguments.package and ("linux" not in platforms or not building):
+            raise Failure("--package makes the Linux AppImage from a build: use --platform linux, without --clean")
         cmake = find_cmake()
         if not find_tool("ninja"):
             raise Failure("ninja isn't on PATH; run the bootstrap script")
@@ -146,6 +153,8 @@ def main():
             if "linux" not in platforms:
                 raise Failure("--test runs the core tests on Linux: build with --platform linux")
             run_tests(log, arguments)
+        if arguments.package:
+            package_appimage(log, arguments.preset)
     except Failure as error:
         log.line("FAILED: %s" % error)
         raise
